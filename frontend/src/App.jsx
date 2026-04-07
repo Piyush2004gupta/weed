@@ -16,7 +16,7 @@ import {
   FilmIcon,
 } from '@heroicons/react/24/outline';
 
-const API_URL = "http://localhost:8000";
+const API_URL = "https://weed-mkk1.onrender.com";
 
 /* ───────────── Shared Components ───────────── */
 
