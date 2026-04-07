@@ -64,13 +64,18 @@ MODEL_PATH = os.path.join(current_dir, "model", "crop_weed_model.pt")
 OUTPUT_DIR = os.path.join(current_dir, "outputs")
 os.makedirs(OUTPUT_DIR, exist_ok=True)
 
-# Load YOLOv8 model
-try:
-    model = YOLO(MODEL_PATH)
-    print(f"✅ Pro Level Tracking Enabled - {model.names}")
-except Exception as e:
-    print(f"❌ Error loading model: {e}")
-    model = None
+model = None
+
+def get_model():
+    global model
+    if model is None:
+        try:
+            model = YOLO(MODEL_PATH)
+            print(f"✅ Pro Level Tracking Enabled - {model.names}")
+        except Exception as e:
+            print(f"❌ Error loading model: {e}")
+            raise HTTPException(status_code=500, detail=f"Model error: {e}")
+    return model
 
 
 @app.get("/")
@@ -81,7 +86,7 @@ async def root():
 # ─────────────────────── IMAGE PREDICTION ───────────────────────
 @app.post("/predict")
 async def predict_weed(file: UploadFile = File(...)):
-    if not model: raise HTTPException(status_code=500, detail="Model error.")
+    model = get_model()
     try:
         contents = await file.read()
         nparr = np.frombuffer(contents, np.uint8)
@@ -121,7 +126,7 @@ async def predict_weed(file: UploadFile = File(...)):
 # ─────────────────────── PRO AGGREGATION VIDEO PREDICTION ───────────────────────
 @app.post("/predict-video")
 async def predict_video(file: UploadFile = File(...)):
-    if not model: raise HTTPException(status_code=500, detail="Model error.")
+    model = get_model()
     
     job_id = str(uuid.uuid4())[:12]
     input_path = os.path.join(OUTPUT_DIR, f"in_{job_id}.mp4")
